@@ -29,7 +29,9 @@ jobs:
         include:
           - platform: macos-latest # universal .dmg (Intel + Apple Silicon)
             args: "--target universal-apple-darwin"
-          - platform: ubuntu-latest # .deb + .AppImage
+          # Pinned, not ubuntu-latest (now 26.04): the Linux installers must keep
+          # installing and running on older distros such as 24.04 LTS.
+          - platform: ubuntu-24.04 # .deb + .AppImage
             args: ""
           - platform: windows-latest # .msi + NSIS .exe
             args: ""
@@ -38,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Linux build dependencies
-        if: matrix.platform == 'ubuntu-latest'
+        if: matrix.platform == 'ubuntu-24.04'
         run: |
           sudo apt-get update
           sudo apt-get install -y \
