@@ -361,7 +361,7 @@ DOM events. All of it is typed in `src/turbo-desktop.d.ts` and in the
 | `shortcut` | On Linux, under X11 only. Under Wayland a global shortcut cannot be registered and the component answers `unavailable`. |
 | `shell` | Through a login shell on macOS and Linux, through `cmd` on Windows. |
 | `sudo` | On Windows the output of an elevated command arrives when it has finished, not line by line. |
-| `updater` | Off until the app names its update server: see [Distribution](docs/DISTRIBUTION.md#auto-update-optional). |
+| `updater` | Off in a new app until it has its own signing key and update feed: see [Distribution](docs/DISTRIBUTION.md#auto-update-optional). |
 | Tray icon | Stock GNOME shows no tray icons without an extension. |
 
 ### Modal and secondary windows

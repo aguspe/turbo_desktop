@@ -167,6 +167,23 @@ test("the shell's own config does not leak its identity into scaffolds", () => {
     );
   }
   assert.ok(cli.includes('tauriConf.plugins["deep-link"]'));
+  assert.ok(
+    cli.includes('tauriConf.plugins.updater = { endpoints: [], pubkey: "" }'),
+    "an app that kept the shell's update feed would replace itself with Turbo Desktop"
+  );
+});
+
+test("the shell checks its own GitHub releases for updates", () => {
+  const { bundle, plugins } = JSON.parse(read("src-tauri", "tauri.conf.json"));
+
+  assert.deepEqual(plugins.updater.endpoints, [
+    "https://github.com/aguspe/turbo_desktop/releases/latest/download/latest.json",
+  ]);
+  assert.match(Buffer.from(plugins.updater.pubkey, "base64").toString(), /^untrusted comment: minisign public key/);
+  assert.ok(
+    !("createUpdaterArtifacts" in bundle),
+    "committed, it fails every build without the private key; the release workflow turns it on"
+  );
 });
 
 test("a scaffolded project gets its own package identity", () => {
@@ -469,13 +486,15 @@ function runGatedStep(flag, env) {
     .map((line) => line.replace(/^ {10}/, ""))
     .join("\n");
 
-  const githubEnvPath = join(mkdtempSync(join(tmpdir(), "turbo-desktop-gh-env-")), "env");
+  const cwd = mkdtempSync(join(tmpdir(), "turbo-desktop-gh-env-"));
+  const githubEnvPath = join(cwd, "env");
   writeFileSync(githubEnvPath, "");
   const result = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", script], {
+    cwd, // the updater step writes a file where it runs
     env: { PATH: process.env.PATH, GITHUB_ENV: githubEnvPath, ...env },
     encoding: "utf-8",
   });
-  return { status: result.status, stderr: result.stderr, stdout: result.stdout, githubEnv: readFileSync(githubEnvPath, "utf-8") };
+  return { cwd, status: result.status, stderr: result.stderr, stdout: result.stdout, githubEnv: readFileSync(githubEnvPath, "utf-8") };
 }
 
 const ALL_APPLE_SECRETS = {
@@ -509,8 +528,8 @@ test("the signing step names a missing secret and stops", () => {
   assert.doesNotMatch(githubEnv, /APPLE_TEAM_ID/, "nothing partial should reach later steps");
 });
 
-test("the updater step passes both key secrets through", () => {
-  const { status, githubEnv } = runGatedStep("SIGN_UPDATER", {
+test("the updater step passes both key secrets through and turns updater artifacts on", () => {
+  const { cwd, status, githubEnv } = runGatedStep("SIGN_UPDATER", {
     TAURI_SIGNING_PRIVATE_KEY: "dW50cnVzdGVkIGNvbW1lbnQ6\nline2",
     TAURI_SIGNING_PRIVATE_KEY_PASSWORD: "",
   });
@@ -518,6 +537,14 @@ test("the updater step passes both key secrets through", () => {
   assert.equal(status, 0, "an empty password is valid for an unencrypted key");
   assert.ok(githubEnv.includes("TAURI_SIGNING_PRIVATE_KEY<<__TURBO_DESKTOP__\ndW50cnVzdGVkIGNvbW1lbnQ6\nline2\n__TURBO_DESKTOP__"));
   assert.ok(githubEnv.includes("TAURI_SIGNING_PRIVATE_KEY_PASSWORD<<__TURBO_DESKTOP__\n\n__TURBO_DESKTOP__"));
+
+  const [, configFile] = githubEnv.match(/^UPDATER_ARGS=--config (\S+)$/m);
+  assert.deepEqual(JSON.parse(readFileSync(join(cwd, configFile), "utf-8")), {
+    bundle: { createUpdaterArtifacts: true },
+  });
+  for (const file of WORKFLOWS) {
+    assert.match(read(...file), /^\s+args: .*\$\{\{ env\.UPDATER_ARGS \}\}$/m, `${file.join("/")}: tauri-action must receive the config`);
+  }
 });
 
 // ─── Scaffolding the release workflow ────────────────────────────────────────

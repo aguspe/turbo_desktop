@@ -7,7 +7,8 @@ name: Release
 #
 # Builds are unsigned until you add repository secrets; see docs/DISTRIBUTION.md.
 # With the six APPLE_* secrets set, macOS builds are signed and notarized. With
-# TAURI_SIGNING_PRIVATE_KEY set, updater artifacts are signed. Nothing to edit.
+# TAURI_SIGNING_PRIVATE_KEY set, the release also carries signed updates and the
+# latest.json that installed apps check. Nothing to edit.
 on:
   push:
     tags: ["v*"]
@@ -82,7 +83,10 @@ jobs:
             { echo "$name<<__TURBO_DESKTOP__"; printf '%s\n' "${!name}"; echo "__TURBO_DESKTOP__"; } >> "$GITHUB_ENV"
           done
 
-      - name: Enable updater signing when the key is set
+      # Updater artifacts are switched on here rather than in tauri.conf.json,
+      # where they would fail every build that does not have the private key.
+      # tauri-action writes latest.json when it finds the signatures.
+      - name: Enable signed updates when the key is set
         if: env.SIGN_UPDATER == 'true'
         shell: bash
         env:
@@ -92,6 +96,8 @@ jobs:
           for name in TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD; do
             { echo "$name<<__TURBO_DESKTOP__"; printf '%s\n' "${!name}"; echo "__TURBO_DESKTOP__"; } >> "$GITHUB_ENV"
           done
+          echo '{ "bundle": { "createUpdaterArtifacts": true } }' > updater.conf.json
+          echo "UPDATER_ARGS=--config updater.conf.json" >> "$GITHUB_ENV"
 
       - name: Build and release
         # A manual run on a branch would otherwise hand tauri-action the branch
@@ -106,4 +112,4 @@ jobs:
           releaseBody: "Download the installer for your platform below."
           releaseDraft: true # review before publishing
           prerelease: false
-          args: ${{ matrix.args }}
+          args: ${{ matrix.args }} ${{ env.UPDATER_ARGS }}

@@ -261,6 +261,9 @@ function cmdInit(args) {
   tauriConf.identifier = bundleIdentifier(appName);
   tauriConf.plugins = tauriConf.plugins || {};
   tauriConf.plugins["deep-link"] = { desktop: { schemes: [urlScheme(appName)] } };
+  // The shell's own update feed and key. An app that kept them would replace
+  // itself with Turbo Desktop at its first update, so it starts with none.
+  tauriConf.plugins.updater = { endpoints: [], pubkey: "" };
 
   writeFileSync(
     join(desktopDir, "src-tauri", "tauri.conf.json"),

@@ -90,15 +90,63 @@ command) in `tauri.conf.json`. See the Tauri guide: [Windows](https://tauri.app/
 
 ## Auto-update (optional)
 
-`tauri.conf.json` includes the `updater` plugin, but `endpoints` and `pubkey` are empty — updates
-are **off** until you configure them:
+An installed app checks a `latest.json` file, compares versions, and installs the new build only
+if its signature matches the public key it was built with. GitHub Releases hosts the file, so no
+update server is needed.
 
-1. Generate a keypair: `npx tauri signer generate`.
-2. Put the public key in `tauri.conf.json` → `plugins.updater.pubkey` and add your update-server
-   `endpoints`.
-3. Add the private key + password as the `TAURI_SIGNING_PRIVATE_KEY` /
-   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` secrets. The workflow passes them through
-   automatically when the key is set.
+Turbo Desktop itself is already configured. An app you scaffold starts with updates **off**, since
+it needs its own key and its own feed:
+
+1. Generate a key pair, once per app:
+
+   ```bash
+   npx tauri signer generate -w ~/.tauri/myapp.key
+   ```
+
+   Back up the private key and its password. Installed apps accept only updates signed with it, so
+   if it is lost, every user has to download the next version by hand.
+2. In `desktop/src-tauri/tauri.conf.json`, set `plugins.updater`:
+
+   ```json
+   "updater": {
+     "endpoints": ["https://github.com/you/myapp/releases/latest/download/latest.json"],
+     "pubkey": "the contents of ~/.tauri/myapp.key.pub"
+   }
+   ```
+
+   The repository must be public: installed apps download the file without signing in. For a
+   private one, host `latest.json` and the installers elsewhere and point `endpoints` there.
+3. Add the private key as a repository secret, and its password if you chose one:
+
+   ```bash
+   gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/myapp.key
+   gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+   ```
+
+   With the key set, the release workflow signs the update files and attaches them to the draft
+   release along with `latest.json`. A workflow written by 0.2.5 or earlier does not turn the update
+   files on; copy [`templates/release.yml`](../templates/release.yml) over it.
+
+Raise `version` in `tauri.conf.json` for every release: that is what installed apps compare. They
+see the update when you **publish** the draft. Check the manifest first; it should list macOS,
+Windows and Linux:
+
+```bash
+gh release download v0.2.5 -p latest.json -O - | jq '.platforms | keys'
+```
+
+Nothing checks on its own. Your app decides when, from any page:
+
+```js
+const update = await TurboDesktop.updater.check()
+if (update?.status === "available" && await TurboDesktop.confirm(`Install ${update.version}?`)) {
+  await TurboDesktop.updater.downloadAndInstall()
+}
+```
+
+On Windows the app closes while the installer runs. On macOS and Linux the new version starts the
+next time the app is opened. Versions released before updates were configured have no feed to
+check, so their users install the first updating version by hand.
 
 Details: [Tauri updater](https://tauri.app/plugin/updater/).
 
@@ -107,7 +155,7 @@ Details: [Tauri updater](https://tauri.app/plugin/updater/).
 - ✅ Cross-OS installers via one tag (this workflow).
 - ✅ macOS signing / notarization — automatic once the six `APPLE_*` secrets are set.
 - ⚙️ Windows signing — configure in `tauri.conf.json`.
-- ⚙️ Auto-update — plugin present, endpoints/keys not yet configured.
+- ✅ Auto-update: signed updates and `latest.json`, once the `TAURI_SIGNING_PRIVATE_KEY` secret is set.
 
 ---
 
