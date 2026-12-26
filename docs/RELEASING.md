@@ -39,6 +39,17 @@ The release workflow builds the installers and attaches them to a **draft**
 GitHub Release. Review it and publish it by hand. If the workflow leaves more
 than one draft for the tag, keep one and delete the rest.
 
+Installed apps update from the `latest.json` attached to the published release.
+Before publishing, check that it lists macOS (`darwin`), Windows and Linux:
+
+```bash
+gh release download v0.2.5 -p latest.json -O - | jq '.platforms | keys'
+```
+
+If the file or a platform is missing, delete the draft and run the workflow
+again. No file at all usually means the `TAURI_SIGNING_PRIVATE_KEY` secret is
+not set.
+
 ## 4. Publish the gem
 
 ```bash

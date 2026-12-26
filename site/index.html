@@ -1454,7 +1454,7 @@ npx turbo-desktop dev</code></pre>
           </tr>
           <tr>
             <td>Auto-updater</td>
-            <td>Not yet (planned)</td>
+            <td>Built-in, from GitHub Releases</td>
             <td>Built-in (electron-updater)</td>
           </tr>
           <tr>
@@ -1514,7 +1514,6 @@ npx turbo-desktop dev</code></pre>
         <ul>
           <li>Requires a running server &mdash; no fully offline-capable apps (yet)</li>
           <li>macOS-only UI polish today (Windows/Linux architecture ready but not refined)</li>
-          <li>No auto-updater (planned &mdash; Tauri has a plugin for this)</li>
           <li>No system tray support (planned &mdash; Tauri has a plugin for this)</li>
           <li>No deep filesystem access beyond file dialogs</li>
           <li>No native database (SQLite, etc.) &mdash; relies on Rails backend</li>
@@ -1546,7 +1545,7 @@ npx turbo-desktop dev</code></pre>
       <li>You need consistent cross-browser rendering (Chromium everywhere)</li>
       <li>You require deep Node.js integration (filesystem, databases, native modules)</li>
       <li>Your UI is already built in React/Vue/Angular with no Rails backend</li>
-      <li>You need mature auto-update, crash reporting, and code signing tooling</li>
+      <li>You need mature crash reporting and code signing tooling</li>
     </ul>
   </div>
 </section>
@@ -1738,7 +1737,7 @@ npx turbo-desktop dev</code></pre>
           <tr><td>Custom User-Agent with platform and arch</td><td><span class="status status-done">Shipped</span></td></tr>
           <tr><td>Developer tools toggle and structured logging</td><td><span class="status status-done">Shipped</span></td></tr>
           <tr><td>Windows and Linux UI refinement</td><td><span class="status status-planned">Planned</span></td></tr>
-          <tr><td>Auto-updater (via tauri-plugin-updater)</td><td><span class="status status-planned">Planned</span></td></tr>
+          <tr><td>Auto-updater (via tauri-plugin-updater)</td><td><span class="status status-done">Shipped</span></td></tr>
           <tr><td>System tray support</td><td><span class="status status-planned">Planned</span></td></tr>
           <tr><td>Offline fallback / cached shell</td><td><span class="status status-planned">Planned</span></td></tr>
           <tr><td>Protocol handler registration (custom URL schemes)</td><td><span class="status status-planned">Planned</span></td></tr>
