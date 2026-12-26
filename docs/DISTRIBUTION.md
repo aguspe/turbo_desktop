@@ -140,12 +140,13 @@ Nothing checks on its own. Your app decides when, from any page:
 ```js
 const update = await TurboDesktop.updater.check()
 if (update?.status === "available" && await TurboDesktop.confirm(`Install ${update.version}?`)) {
-  await TurboDesktop.updater.downloadAndInstall()
+  const result = await TurboDesktop.updater.downloadAndInstall()
+  if (result?.status === "installed") await TurboDesktop.updater.restart()
 }
 ```
 
-On Windows the app closes while the installer runs. On macOS and Linux the new version starts the
-next time the app is opened. Versions released before updates were configured have no feed to
+On Windows the app closes while the installer runs. On macOS and Linux the new version starts
+with `restart()`, or the next time the app is opened. Versions released before updates were configured have no feed to
 check, so their users install the first updating version by hand.
 
 Details: [Tauri updater](https://tauri.app/plugin/updater/).

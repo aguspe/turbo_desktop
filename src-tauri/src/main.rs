@@ -387,11 +387,7 @@ fn main() {
                 event,
                 tauri::RunEvent::ExitRequested { .. } | tauri::RunEvent::Exit
             ) {
-                log::debug!("Shutting down; saving window size");
-                remember_window_size(app_handle);
-
-                let pm = app_handle.state::<process_manager::ProcessManager>();
-                tauri::async_runtime::block_on(pm.kill_all());
+                shut_down(app_handle);
             }
 
             // macOS delivers associated files as an event — at launch or into
@@ -406,6 +402,14 @@ fn main() {
                 deep_link::handle_files(app_handle, files);
             }
         });
+}
+
+/// What has to happen before the process ends, however it ends.
+pub(crate) fn shut_down(app: &tauri::AppHandle) {
+    log::debug!("Shutting down; saving window size");
+    remember_window_size(app);
+    app.state::<process_manager::ProcessManager>()
+        .kill_all_blocking();
 }
 
 /// Tell the page the window came back, and whether it is due a refresh.

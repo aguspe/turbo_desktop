@@ -8,6 +8,7 @@ use tauri_plugin_updater::UpdaterExt;
 /// Events:
 ///   - "check": Check if an update is available
 ///   - "download-and-install": Download and install the available update
+///   - "restart": Quit the way the Quit menu does and open the app again
 pub async fn handle_updater(
     app: &tauri::AppHandle,
     message: &BridgeMessage,
@@ -15,6 +16,13 @@ pub async fn handle_updater(
     match message.event.as_str() {
         "check" => handle_check(app).await,
         "download-and-install" => handle_download_and_install(app).await,
+        "restart" => {
+            log::info!("Updater: restarting");
+            // request_restart, not restart: it goes through the exit events,
+            // which is where the app's own server is stopped.
+            app.request_restart();
+            Ok(serde_json::json!({ "status": "restarting" }))
+        }
         _ => Ok(serde_json::json!({ "status": "unknown_event" })),
     }
 }
@@ -48,8 +56,16 @@ async fn handle_check(app: &tauri::AppHandle) -> Result<serde_json::Value, Strin
 }
 
 async fn handle_download_and_install(app: &tauri::AppHandle) -> Result<serde_json::Value, String> {
+    // On Windows the plugin starts the installer and ends the process where it
+    // stands, so the exit events never arrive and the app's server would be
+    // left running. This hook replaces the plugin's own, which only cleaned up.
+    let handle = app.clone();
     let updater = app
         .updater_builder()
+        .on_before_exit(move || {
+            crate::shut_down(&handle);
+            handle.cleanup_before_exit();
+        })
         .build()
         .map_err(|e| format!("Updater not available: {}", e))?;
 
@@ -61,7 +77,7 @@ async fn handle_download_and_install(app: &tauri::AppHandle) -> Result<serde_jso
 
     let version = update.version.clone();
 
-    // Download and install — this may restart the app
+    // On Windows this does not return: the installer takes over.
     match update.download_and_install(|_, _| {}, || {}).await {
         Ok(()) => {
             log::info!("Updater: installed v{}", version);

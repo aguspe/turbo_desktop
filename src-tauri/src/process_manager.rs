@@ -223,6 +223,14 @@ impl ProcessManager {
             log::warn!("Some processes had not stopped after {:?}", STOP_TIMEOUT);
         }
     }
+
+    /// `kill_all` for callers that are not async.
+    ///
+    /// The updater calls this from inside the runtime, where a plain block_on
+    /// panics. block_in_place allows it, and does nothing on other threads.
+    pub fn kill_all_blocking(&self) {
+        tokio::task::block_in_place(|| tauri::async_runtime::block_on(self.kill_all()));
+    }
 }
 
 #[cfg(test)]
@@ -335,6 +343,24 @@ mod tests {
             stopped.load(Ordering::SeqCst),
             "kill_all returned while the process was still running"
         );
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn processes_can_be_stopped_from_inside_the_runtime() {
+        let pm = ProcessManager::new();
+        let (tx, rx) = tokio::sync::oneshot::channel::<StopRequest>();
+        pm.register("server".into(), "sleep".into(), vec![], tx)
+            .await
+            .unwrap();
+        let stopped = tokio::spawn(async move {
+            let request = rx.await.expect("should be asked to stop");
+            let _ = request.done.expect("should wait for an answer").send(());
+        });
+
+        // As the updater does on Windows, from a bridge call.
+        pm.kill_all_blocking();
+
+        stopped.await.unwrap();
     }
 
     #[tokio::test]
