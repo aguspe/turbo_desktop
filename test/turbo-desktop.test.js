@@ -1788,3 +1788,15 @@ describe("a file that started the app, and the page that is to receive it", () =
     assertDeepEqual(received, [["/Users/someone/Desktop/tasks.csv"]]);
   });
 });
+
+describe("updater", () => {
+  it("asks the shell to restart", async () => {
+    const { window, calls } = createEnvironment({ invoke: async () => ({ status: "restarting" }) });
+
+    const result = await window.TurboDesktop.updater.restart();
+
+    assert.equal(result.status, "restarting");
+    const { args } = calls.find((c) => c.cmd === "handle_bridge_message" && c.args.message.component === "updater");
+    assert.equal(args.message.event, "restart");
+  });
+});

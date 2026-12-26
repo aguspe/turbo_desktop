@@ -361,8 +361,14 @@ export interface TurboDesktopAPI {
     /** Check if an update is available. */
     check(): Promise<UpdateInfo | null>;
 
-    /** Download and install the available update. May restart the app. */
+    /**
+     * Download and install the available update. On Windows the app closes while
+     * the installer runs. Elsewhere, call restart() to open the new version.
+     */
     downloadAndInstall(): Promise<{ status: string; version?: string; error?: string } | null>;
+
+    /** Quit and open the app again, stopping any server it started. */
+    restart(): Promise<{ status: string } | null>;
   };
 
   /** File system API for reading and writing files. Supports ~/ expansion. */

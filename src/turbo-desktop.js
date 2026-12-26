@@ -340,6 +340,10 @@
       async downloadAndInstall() {
         return TurboDesktop.sendBridgeMessage("updater", "download-and-install", {});
       },
+
+      async restart() {
+        return TurboDesktop.sendBridgeMessage("updater", "restart", {});
+      },
     },
 
     // ─── File System API ─────────────────────────────────────────────────────
