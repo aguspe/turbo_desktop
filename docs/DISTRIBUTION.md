@@ -9,8 +9,8 @@ optional-but-recommended signing/update setup.
 This repo ships [`.github/workflows/release.yml`](../.github/workflows/release.yml). To release:
 
 ```bash
-git tag v0.2.5
-git push origin v0.2.5
+git tag v0.2.6
+git push origin v0.2.6
 ```
 
 CI then builds on three runners (Tauri can't cross-compile) and attaches installers to a **draft
@@ -132,7 +132,7 @@ see the update when you **publish** the draft. Check the manifest first; it shou
 Windows and Linux:
 
 ```bash
-gh release download v0.2.5 -p latest.json -O - | jq '.platforms | keys'
+gh release download v0.2.6 -p latest.json -O - | jq '.platforms | keys'
 ```
 
 Nothing checks on its own. Your app decides when, from any page:

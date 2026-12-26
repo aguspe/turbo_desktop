@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.2.6 (2026-12-26)
+
+Version aligned with the desktop shell's 0.2.6 release. Nothing in the gem
+changed. What changed in the shell and the CLI:
+
+### Added
+
+- Auto-update works. The shell checks `latest.json` on its GitHub Releases and
+  installs a new build only if its signature matches. 0.2.5 and earlier have no
+  update feed, so install 0.2.6 by hand; it can update itself from then on.
+- The release workflow signs the update files and attaches `latest.json` when
+  the `TAURI_SIGNING_PRIVATE_KEY` secret is set. An app scaffolded earlier needs
+  the new `templates/release.yml`. Every app needs its own key and feed: see
+  `docs/DISTRIBUTION.md`.
+- `TurboDesktop.updater.restart()` opens the new version after an update on
+  macOS and Linux.
+
+### Fixed
+
+- On Windows, installing an update stops the server the app started instead of
+  leaving it running.
+
 ## 0.2.5 (2026-10-24)
 
 Version aligned with the desktop shell's 0.2.5 release. Nothing in the gem
